@@ -1,0 +1,2106 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>用户管理流程追踪工具｜微信到成交 SOP</title>
+  <style>
+    :root {
+      --ink: oklch(25% 0.018 252);
+      --muted: oklch(53% 0.018 252);
+      --faint: oklch(68% 0.014 252);
+      --line: oklch(89% 0.012 252);
+      --line-strong: oklch(82% 0.018 252);
+      --canvas: oklch(97.6% 0.007 240);
+      --paper: oklch(99.2% 0.004 240);
+      --soft: oklch(95% 0.012 240);
+      --accent: oklch(55% 0.17 252);
+      --accent-dark: oklch(45% 0.16 252);
+      --accent-soft: oklch(94% 0.035 252);
+      --question: oklch(95% 0.055 82);
+      --question-ink: oklch(41% 0.09 72);
+      --danger: oklch(53% 0.19 25);
+      --danger-soft: oklch(96% 0.035 25);
+      --success: oklch(49% 0.13 153);
+      --shadow: 0 12px 36px oklch(28% 0.03 252 / .09);
+      --radius: 14px;
+      --ease: cubic-bezier(.16, 1, .3, 1);
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body { height: 100%; }
+
+    body {
+      margin: 0;
+      overflow: hidden;
+      color: var(--ink);
+      background: var(--canvas);
+      font: 14px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+        "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button, input, textarea, select { font: inherit; }
+
+    button { color: inherit; }
+
+    button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible {
+      outline: 3px solid oklch(72% 0.11 252 / .35);
+      outline-offset: 2px;
+    }
+
+    .app {
+      display: grid;
+      grid-template-rows: 64px minmax(0, 1fr);
+      height: 100%;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      padding: 0 22px;
+      border-bottom: 1px solid var(--line);
+      background: var(--paper);
+      z-index: 4;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 194px;
+      font-size: 16px;
+      font-weight: 750;
+      letter-spacing: -.01em;
+    }
+
+    .brand-mark {
+      display: grid;
+      place-items: center;
+      width: 32px;
+      height: 32px;
+      border-radius: 10px;
+      color: oklch(98% 0.008 252);
+      background: var(--accent);
+      box-shadow: inset 0 0 0 1px oklch(35% 0.12 252 / .22);
+    }
+
+    .search-wrap {
+      position: relative;
+      flex: 1;
+      max-width: 650px;
+    }
+
+    .search-wrap svg {
+      position: absolute;
+      left: 13px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--faint);
+      pointer-events: none;
+    }
+
+    .search {
+      width: 100%;
+      height: 40px;
+      padding: 0 42px;
+      border: 1px solid var(--line);
+      border-radius: 11px;
+      color: var(--ink);
+      background: var(--canvas);
+      transition: border-color 160ms var(--ease), background 160ms var(--ease), box-shadow 160ms var(--ease);
+    }
+
+    .search:hover { border-color: var(--line-strong); }
+
+    .search:focus {
+      border-color: var(--accent);
+      background: var(--paper);
+      box-shadow: 0 0 0 3px oklch(72% 0.11 252 / .16);
+      outline: 0;
+    }
+
+    .keycap {
+      position: absolute;
+      right: 11px;
+      top: 50%;
+      transform: translateY(-50%);
+      padding: 1px 6px;
+      border: 1px solid var(--line);
+      border-radius: 5px;
+      color: var(--faint);
+      background: var(--paper);
+      font-size: 11px;
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-left: auto;
+    }
+
+    .btn, .icon-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      height: 38px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: var(--paper);
+      cursor: pointer;
+      font-weight: 650;
+      white-space: nowrap;
+      transition: transform 120ms var(--ease), border-color 160ms var(--ease), background 160ms var(--ease), color 160ms var(--ease);
+    }
+
+    .btn { padding: 0 13px; }
+
+    .icon-btn { width: 38px; padding: 0; }
+
+    .btn:hover, .icon-btn:hover {
+      border-color: var(--line-strong);
+      background: var(--soft);
+    }
+
+    .btn:active, .icon-btn:active { transform: scale(.97); }
+
+    .btn.primary {
+      border-color: var(--accent);
+      color: oklch(98% 0.008 252);
+      background: var(--accent);
+    }
+
+    .btn.primary:hover { background: var(--accent-dark); }
+
+    .btn.ghost {
+      border-color: transparent;
+      background: transparent;
+    }
+
+    .btn.danger {
+      border-color: oklch(85% 0.055 25);
+      color: var(--danger);
+      background: var(--danger-soft);
+    }
+
+    .workspace {
+      display: grid;
+      grid-template-columns: 244px minmax(0, 1fr);
+      min-height: 0;
+    }
+
+    .sidebar {
+      display: flex;
+      min-height: 0;
+      flex-direction: column;
+      border-right: 1px solid var(--line);
+      background: oklch(96.3% 0.009 240);
+    }
+
+    .side-heading {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 22px 16px 10px 20px;
+    }
+
+    .eyebrow {
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 750;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+    }
+
+    .node-list {
+      display: flex;
+      flex: 1;
+      min-height: 0;
+      flex-direction: column;
+      gap: 3px;
+      padding: 4px 10px 18px;
+      overflow-y: auto;
+    }
+
+    .node-entry {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .node-edit {
+      width: 34px;
+      height: 34px;
+      flex: none;
+    }
+
+    .node {
+      display: grid;
+      grid-template-columns: 28px minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 8px;
+      width: 100%;
+      min-height: 46px;
+      padding: 6px 8px;
+      border: 0;
+      border-radius: 10px;
+      color: var(--muted);
+      text-align: left;
+      background: transparent;
+      cursor: pointer;
+      transition: color 160ms var(--ease), background 160ms var(--ease);
+    }
+
+    .node:hover { color: var(--ink); background: oklch(93.8% 0.013 240); }
+
+    .node.active {
+      color: var(--accent-dark);
+      background: var(--accent-soft);
+    }
+
+    .node-icon {
+      display: grid;
+      place-items: center;
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      color: inherit;
+      background: oklch(98.5% 0.005 240);
+    }
+
+    .node.active .node-icon { background: oklch(98% 0.012 252); }
+
+    .node-name {
+      overflow: hidden;
+      font-weight: 650;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .count {
+      min-width: 22px;
+      padding: 1px 6px;
+      border-radius: 999px;
+      color: var(--faint);
+      background: oklch(91% 0.012 240);
+      font-size: 11px;
+      text-align: center;
+    }
+
+    .node.active .count { color: var(--accent-dark); background: oklch(89% 0.045 252); }
+
+    .sidebar-footer {
+      padding: 14px 14px 16px;
+      border-top: 1px solid var(--line);
+    }
+
+    .save-status {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--success);
+    }
+
+    .main {
+      min-width: 0;
+      min-height: 0;
+      overflow-y: auto;
+      background: var(--paper);
+    }
+
+    .content {
+      width: min(980px, calc(100% - 48px));
+      margin: 0 auto;
+      padding: 34px 0 80px;
+    }
+
+    .content-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 24px;
+      margin-bottom: 24px;
+    }
+
+    .content-actions {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 25px;
+      line-height: 1.2;
+      letter-spacing: -.025em;
+    }
+
+    .subtitle {
+      margin: 7px 0 0;
+      color: var(--muted);
+    }
+
+    .strategy-strip {
+      display: grid;
+      grid-template-columns: 1.15fr 1fr;
+      gap: 1px;
+      margin: 0 0 22px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: var(--line);
+      overflow: hidden;
+    }
+
+    .strategy-item {
+      padding: 13px 15px;
+      background: var(--canvas);
+    }
+
+    .strategy-item strong {
+      display: block;
+      margin-bottom: 3px;
+      color: var(--accent-dark);
+      font-size: 12px;
+    }
+
+    .strategy-item span {
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .admin-only { display: none !important; }
+    body.admin .admin-only { display: inline-flex !important; }
+    body.admin .node-admin { display: grid !important; }
+    .is-hidden { display: none !important; }
+
+    .cards {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .script-card {
+      position: relative;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: var(--paper);
+      overflow: hidden;
+      transition: border-color 170ms var(--ease), box-shadow 170ms var(--ease);
+    }
+
+    .script-card:hover {
+      border-color: var(--line-strong);
+      box-shadow: 0 8px 28px oklch(30% 0.025 252 / .06);
+    }
+
+    .card-top {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 15px 18px 11px;
+    }
+
+    .script-title {
+      margin: 0;
+      min-width: 0;
+      overflow: hidden;
+      font-size: 15px;
+      font-weight: 750;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .stage-chip, .tag {
+      display: inline-flex;
+      align-items: center;
+      min-height: 23px;
+      padding: 2px 8px;
+      border-radius: 6px;
+      color: var(--muted);
+      background: var(--soft);
+      font-size: 11px;
+      font-weight: 650;
+    }
+
+    .stage-chip { margin-left: auto; }
+
+    .question-box {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      gap: 10px;
+      margin: 0 18px;
+      padding: 12px 14px;
+      border: 1px solid oklch(88% 0.055 82);
+      border-radius: 10px;
+      color: var(--question-ink);
+      background: var(--question);
+    }
+
+    .question-label {
+      font-size: 12px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .question {
+      margin: 0;
+      font-weight: 650;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .answer-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .answer-layout.has-image { grid-template-columns: minmax(0, 1fr) 230px; }
+
+    .answer {
+      padding: 18px;
+      min-width: 0;
+    }
+
+    .answer-label {
+      margin-bottom: 7px;
+      color: var(--faint);
+      font-size: 12px;
+      font-weight: 750;
+    }
+
+    .answer-text {
+      margin: 0;
+      max-width: 72ch;
+      color: oklch(32% 0.018 252);
+      line-height: 1.75;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .image-wrap {
+      position: relative;
+      margin: 18px 18px 18px 0;
+      min-height: 150px;
+      border-radius: 10px;
+      background: var(--soft);
+      overflow: hidden;
+    }
+
+    .image-wrap img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      max-height: 220px;
+      object-fit: cover;
+      cursor: zoom-in;
+    }
+
+    .card-bottom {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 11px 18px 14px;
+      border-top: 1px solid var(--line);
+    }
+
+    .tags {
+      display: flex;
+      min-width: 0;
+      flex: 1;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+
+    .copy-btn.copied {
+      border-color: oklch(76% 0.09 153);
+      color: var(--success);
+      background: oklch(95% 0.035 153);
+    }
+
+    .empty {
+      display: grid;
+      place-items: center;
+      min-height: 380px;
+      border: 1px dashed var(--line-strong);
+      border-radius: var(--radius);
+      text-align: center;
+      background: var(--canvas);
+    }
+
+    .empty-icon {
+      display: grid;
+      place-items: center;
+      width: 48px;
+      height: 48px;
+      margin: 0 auto 14px;
+      border-radius: 14px;
+      color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .empty h2 { margin: 0 0 6px; font-size: 17px; }
+    .empty p { margin: 0 0 18px; color: var(--muted); }
+
+    .scrim {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      visibility: hidden;
+      opacity: 0;
+      background: oklch(18% 0.025 252 / .28);
+      transition: opacity 200ms var(--ease), visibility 200ms;
+    }
+
+    .scrim.open { visibility: visible; opacity: 1; }
+
+    .drawer {
+      position: fixed;
+      top: 0;
+      right: 0;
+      z-index: 11;
+      display: flex;
+      width: min(520px, 100%);
+      height: 100%;
+      flex-direction: column;
+      background: var(--paper);
+      box-shadow: var(--shadow);
+      transform: translateX(102%);
+      transition: transform 260ms var(--ease);
+    }
+
+    .drawer.open { transform: translateX(0); }
+
+    .drawer-head {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-height: 66px;
+      padding: 0 20px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .drawer-head h2 {
+      margin: 0;
+      flex: 1;
+      font-size: 18px;
+      letter-spacing: -.015em;
+    }
+
+    .drawer-body {
+      flex: 1;
+      padding: 22px 20px 36px;
+      overflow-y: auto;
+    }
+
+    .drawer-foot {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      padding: 14px 20px;
+      border-top: 1px solid var(--line);
+      background: var(--paper);
+    }
+
+    .field { margin-bottom: 18px; }
+
+    .field-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    label {
+      display: block;
+      margin-bottom: 7px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .optional {
+      color: var(--faint);
+      font-size: 12px;
+      font-weight: 500;
+    }
+
+    .input, .textarea, .select {
+      width: 100%;
+      border: 1px solid var(--line-strong);
+      border-radius: 10px;
+      color: var(--ink);
+      background: var(--paper);
+      transition: border-color 160ms var(--ease), box-shadow 160ms var(--ease);
+    }
+
+    .input, .select { height: 42px; padding: 0 12px; }
+    .textarea { min-height: 104px; padding: 10px 12px; resize: vertical; line-height: 1.6; }
+    .textarea.reply { min-height: 180px; }
+
+    .input:focus, .textarea:focus, .select:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px oklch(72% 0.11 252 / .15);
+      outline: 0;
+    }
+
+    .field-help {
+      margin: 6px 0 0;
+      color: var(--faint);
+      font-size: 12px;
+    }
+
+    .dropzone {
+      position: relative;
+      display: grid;
+      place-items: center;
+      min-height: 132px;
+      padding: 16px;
+      border: 1px dashed var(--line-strong);
+      border-radius: 10px;
+      color: var(--muted);
+      text-align: center;
+      background: var(--canvas);
+      cursor: pointer;
+      overflow: hidden;
+    }
+
+    .dropzone:hover { border-color: var(--accent); background: var(--accent-soft); }
+    .dropzone input { position: absolute; opacity: 0; pointer-events: none; }
+    .dropzone img { width: 100%; max-height: 210px; object-fit: contain; border-radius: 7px; }
+
+    .image-actions { display: flex; justify-content: flex-end; margin-top: 8px; }
+
+    .settings-section {
+      padding: 20px 0;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .settings-section:first-child { padding-top: 0; }
+    .settings-section:last-child { border-bottom: 0; }
+
+    .settings-section h3 {
+      margin: 0 0 5px;
+      font-size: 15px;
+    }
+
+    .settings-section > p {
+      margin: 0 0 14px;
+      color: var(--muted);
+    }
+
+    .button-row { display: flex; flex-wrap: wrap; gap: 8px; }
+
+    .sync-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(120px, .35fr);
+      gap: 10px;
+    }
+
+    .toggle-line {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-height: 42px;
+      color: var(--ink);
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .toggle-line input { width: 17px; height: 17px; accent-color: var(--accent); }
+
+    .auto-sync-card {
+      margin-top: 14px;
+      padding: 13px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: var(--canvas);
+    }
+
+    details {
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: var(--canvas);
+    }
+
+    summary {
+      padding: 11px 13px;
+      cursor: pointer;
+      font-weight: 700;
+    }
+
+    .setup-guide { padding: 0 13px 14px; color: var(--muted); }
+    .setup-guide ol { padding-left: 19px; }
+
+    .code-box {
+      position: relative;
+      max-height: 240px;
+      margin-top: 12px;
+      padding: 13px;
+      border-radius: 8px;
+      color: oklch(92% 0.012 252);
+      background: oklch(25% 0.025 252);
+      overflow: auto;
+      font: 11px/1.55 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      white-space: pre;
+    }
+
+    .danger-zone {
+      margin-top: 24px;
+      padding: 15px;
+      border: 1px solid oklch(88% 0.05 25);
+      border-radius: 10px;
+      background: var(--danger-soft);
+    }
+
+    .danger-zone h3 { margin: 0 0 5px; color: var(--danger); font-size: 14px; }
+    .danger-zone p { margin: 0 0 12px; color: oklch(46% 0.08 25); font-size: 12px; }
+
+    .toast-region {
+      position: fixed;
+      right: 22px;
+      bottom: 22px;
+      z-index: 30;
+      display: flex;
+      width: min(360px, calc(100% - 44px));
+      flex-direction: column;
+      gap: 8px;
+      pointer-events: none;
+    }
+
+    .toast {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 12px 14px;
+      border: 1px solid var(--line-strong);
+      border-radius: 11px;
+      background: var(--paper);
+      box-shadow: var(--shadow);
+      animation: toast-in 220ms var(--ease) both;
+    }
+
+    .toast.success svg { color: var(--success); }
+    .toast.error svg { color: var(--danger); }
+    .toast strong { display: block; margin-bottom: 1px; }
+    .toast span { color: var(--muted); font-size: 12px; }
+
+    .preview {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      display: none;
+      place-items: center;
+      padding: 40px;
+      background: oklch(15% 0.02 252 / .86);
+      cursor: zoom-out;
+    }
+
+    .preview.open { display: grid; }
+    .preview img { max-width: 100%; max-height: 100%; border-radius: 10px; box-shadow: var(--shadow); }
+
+    @keyframes toast-in {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @media (max-width: 780px) {
+      body { overflow: auto; overflow-x: hidden; }
+      .app { grid-template-rows: auto auto; width: 100%; min-height: 100%; height: auto; }
+      .topbar { position: sticky; top: 0; width: 100%; min-width: 0; min-height: 0; padding: 9px 12px; flex-wrap: wrap; }
+      .brand { min-width: 0; }
+      .brand span:last-child { display: none; }
+      .search-wrap { order: 3; flex-basis: 100%; max-width: none; }
+      .top-actions .btn span { display: none; }
+      .workspace { grid-template-columns: minmax(0, 1fr); width: 100%; min-width: 0; }
+      .sidebar { position: sticky; top: 122px; z-index: 3; display: block; width: 100%; min-width: 0; min-height: 0; border-right: 0; border-bottom: 1px solid var(--line); }
+      .side-heading, .sidebar-footer { display: none; }
+      .node-list { width: 100%; min-width: 0; flex: none; flex-direction: row; padding: 8px 12px; overflow-x: auto; overflow-y: hidden; }
+      .node-entry { min-width: max-content; }
+      .node { grid-template-columns: auto auto; width: auto; min-width: max-content; min-height: 38px; padding: 5px 10px; }
+      .node-icon { display: none; }
+      .count { grid-column: 2; }
+      .main { width: 100%; min-width: 0; overflow: visible; }
+      .content { width: calc(100% - 24px); padding-top: 22px; }
+      .content-head { align-items: center; }
+      .content-actions { gap: 6px; }
+      .content-actions .btn { padding: 0 10px; }
+      h1 { font-size: 21px; }
+      .answer-layout.has-image { grid-template-columns: 1fr; }
+      .image-wrap { margin: 0 18px 18px; }
+      .card-bottom { flex-wrap: wrap; }
+      .tags { flex-basis: 100%; }
+      .field-row { grid-template-columns: 1fr; gap: 0; }
+      .strategy-strip { grid-template-columns: 1fr; }
+      .sync-grid { grid-template-columns: 1fr; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        scroll-behavior: auto !important;
+        animation-duration: .01ms !important;
+        transition-duration: .01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 8h10M7 12h7M5 20l2.4-3H18a3 3 0 0 0 3-3V6a3 3 0 0 0-3-3H6a3 3 0 0 0-3 3v8a3 3 0 0 0 2 2.83V20Z"/></svg>
+        </span>
+        <span>用户管理流程追踪工具</span>
+      </div>
+
+      <div class="search-wrap">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+        <input id="searchInput" class="search" type="search" placeholder="搜索触发场景、执行话术或标签" autocomplete="off">
+        <span class="keycap">⌘ K</span>
+      </div>
+
+      <div class="top-actions">
+        <button id="adminToggle" class="btn ghost" type="button" title="切换管理模式">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L8 18l-4 1 1-4Z"/></svg>
+          <span>管理</span>
+        </button>
+        <button id="settingsButton" class="icon-btn" type="button" title="数据与同步" aria-label="数据与同步">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.88-.34 1.7 1.7 0 0 0-1.03 1.56V21a2 2 0 1 1-4 0v-.09A1.7 1.7 0 0 0 9 19.37a1.7 1.7 0 0 0-1.88.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.63 15 1.7 1.7 0 0 0 3.09 14H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.63 9a1.7 1.7 0 0 0-.34-1.88l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.63h.01A1.7 1.7 0 0 0 10 3.09V3a2 2 0 1 1 4 0v.09A1.7 1.7 0 0 0 15 4.63a1.7 1.7 0 0 0 1.88-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.37 9v.01A1.7 1.7 0 0 0 20.91 10H21a2 2 0 1 1 0 4h-.09A1.7 1.7 0 0 0 19.4 15Z"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <div class="workspace">
+      <aside class="sidebar">
+        <div class="side-heading">
+          <span class="eyebrow">用户管理流程</span>
+          <button id="addStageButton" class="icon-btn admin-only" type="button" title="新增流程节点" aria-label="新增流程节点" style="width:30px;height:30px">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+          </button>
+        </div>
+        <nav id="nodeList" class="node-list" aria-label="用户管理流程节点"></nav>
+        <div class="sidebar-footer">
+          <div class="save-status"><span class="status-dot"></span><span id="saveStatus">已保存到本机</span></div>
+        </div>
+      </aside>
+
+      <main class="main">
+        <div class="content">
+          <div class="content-head">
+            <div>
+              <h1 id="pageTitle">全部 SOP</h1>
+              <p id="pageSubtitle" class="subtitle"></p>
+            </div>
+            <div class="content-actions">
+              <button id="editStrategyButton" class="btn admin-only" type="button">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L8 18l-4 1 1-4Z"/></svg>
+                编辑目标
+              </button>
+              <button id="editStageButton" class="btn admin-only is-hidden" type="button">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L8 18l-4 1 1-4Z"/></svg>
+                编辑当前节点
+              </button>
+              <button id="addScriptButton" class="btn primary admin-only" type="button">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+                新增 SOP
+              </button>
+            </div>
+          </div>
+          <div class="strategy-strip" aria-label="成交策略">
+            <div class="strategy-item">
+              <strong>核心目标</strong>
+              <span id="strategyGoal"></span>
+            </div>
+            <div class="strategy-item">
+              <strong>目标用户画像</strong>
+              <span id="strategyProfile"></span>
+            </div>
+          </div>
+          <section id="cards" class="cards" aria-live="polite"></section>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <div id="scrim" class="scrim"></div>
+
+  <aside id="editDrawer" class="drawer" aria-hidden="true">
+    <div class="drawer-head">
+      <h2 id="editDrawerTitle">新增 SOP</h2>
+      <button class="icon-btn drawer-close" type="button" aria-label="关闭编辑面板">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m18 6-12 12M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <form id="scriptForm" class="drawer-body">
+      <input id="scriptId" type="hidden">
+      <div class="field-row">
+        <div class="field">
+          <label for="scriptTitle">SOP 名称</label>
+          <input id="scriptTitle" class="input" required maxlength="60" placeholder="例如：第二天未填表跟进">
+        </div>
+        <div class="field">
+          <label for="scriptStage">所属节点</label>
+          <select id="scriptStage" class="select" required></select>
+        </div>
+      </div>
+      <div class="field">
+          <label for="scriptQuestion">触发场景</label>
+          <textarea id="scriptQuestion" class="textarea" required maxlength="500" placeholder="例如：添加微信后的第二天，客户仍未填写预约表"></textarea>
+        <p class="field-help">先确认客户状态和触发条件，再使用对应话术。</p>
+      </div>
+      <div class="field">
+        <label for="scriptReply">执行话术</label>
+        <textarea id="scriptReply" class="textarea reply" required maxlength="5000" placeholder="输入可以直接复制发送的完整话术或执行步骤"></textarea>
+      </div>
+      <div class="field">
+        <label for="scriptTags">标签 <span class="optional">选填</span></label>
+        <input id="scriptTags" class="input" maxlength="160" placeholder="物流, 催单, 时效">
+        <p class="field-help">用逗号分隔，标签也可以被搜索。</p>
+      </div>
+      <div class="field">
+        <label>配图 <span class="optional">选填，支持一键复制</span></label>
+        <label id="dropzone" class="dropzone" for="imageInput">
+          <input id="imageInput" type="file" accept="image/png,image/jpeg,image/webp,image/gif">
+          <span id="imagePlaceholder">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg><br>
+            点击选择图片，或拖放到这里<br>
+            <small>图片会压缩后保存在本机与导出文件中</small>
+          </span>
+          <img id="imagePreview" alt="配图预览" hidden>
+        </label>
+        <div class="image-actions">
+          <button id="removeImageButton" class="btn danger" type="button" hidden>移除图片</button>
+        </div>
+      </div>
+      <div id="scriptDangerZone" class="danger-zone" hidden>
+        <h3>删除这条 SOP</h3>
+        <p>删除后可以通过之前导出的备份恢复。</p>
+        <button id="deleteScriptButton" class="btn danger" type="button">确认删除</button>
+      </div>
+    </form>
+    <div class="drawer-foot">
+      <button class="btn drawer-close" type="button">取消</button>
+      <button id="saveScriptButton" class="btn primary" type="button">保存 SOP</button>
+    </div>
+  </aside>
+
+  <aside id="stageDrawer" class="drawer" aria-hidden="true">
+    <div class="drawer-head">
+      <h2 id="stageDrawerTitle">新增节点</h2>
+      <button class="icon-btn drawer-close" type="button" aria-label="关闭节点面板">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m18 6-12 12M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <form id="stageForm" class="drawer-body">
+      <input id="stageId" type="hidden">
+      <div class="field">
+        <label for="stageName">节点名称</label>
+        <input id="stageName" class="input" required maxlength="40" placeholder="例如：售后处理">
+      </div>
+      <div class="field">
+        <label for="stageDescription">节点说明 <span class="optional">选填</span></label>
+        <textarea id="stageDescription" class="textarea" maxlength="160" placeholder="说明这个节点适合处理哪些客户情况"></textarea>
+      </div>
+      <div id="stageDangerZone" class="danger-zone" hidden>
+        <h3>删除这个节点</h3>
+        <p>删除节点时，其中包含的 SOP 也会一起删除。此操作需要再次确认。</p>
+        <button id="deleteStageButton" class="btn danger" type="button">确认删除</button>
+      </div>
+    </form>
+    <div class="drawer-foot">
+      <button class="btn drawer-close" type="button">取消</button>
+      <button id="saveStageButton" class="btn primary" type="button">保存节点</button>
+    </div>
+  </aside>
+
+  <aside id="strategyDrawer" class="drawer" aria-hidden="true">
+    <div class="drawer-head">
+      <h2>编辑目标与画像</h2>
+      <button class="icon-btn drawer-close" type="button" aria-label="关闭目标编辑面板">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m18 6-12 12M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <form id="strategyForm" class="drawer-body">
+      <div class="field">
+        <label for="goalInput">核心目标</label>
+        <textarea id="goalInput" class="textarea" required maxlength="500" placeholder="说明这套流程最终要实现什么结果"></textarea>
+      </div>
+      <div class="field">
+        <label for="profileInput">目标用户画像</label>
+        <textarea id="profileInput" class="textarea" required maxlength="500" placeholder="说明优先服务的客户特征"></textarea>
+      </div>
+      <p class="field-help">修改后会自动保存在本机，并随导出文件和 Google Sheets 一起同步。</p>
+    </form>
+    <div class="drawer-foot">
+      <button class="btn drawer-close" type="button">取消</button>
+      <button id="saveStrategyButton" class="btn primary" type="button">保存目标</button>
+    </div>
+  </aside>
+
+  <aside id="settingsDrawer" class="drawer" aria-hidden="true">
+    <div class="drawer-head">
+      <h2>数据与同步</h2>
+      <button class="icon-btn drawer-close" type="button" aria-label="关闭设置面板">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m18 6-12 12M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <div class="drawer-body">
+      <section class="settings-section">
+        <h3>本地备份</h3>
+        <p>导出包含全部节点、SOP 和图片的 JSON 文件，也可以随时导入恢复。</p>
+        <div class="button-row">
+          <button id="exportButton" class="btn" type="button">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0 4-4m-4 4-4-4"/><path d="M5 21h14"/></svg>
+            导出数据
+          </button>
+          <button id="importButton" class="btn" type="button">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 15V3m0 0 4 4m-4-4L8 7"/><path d="M5 21h14"/></svg>
+            导入数据
+          </button>
+          <input id="importInput" type="file" accept=".json,application/json" hidden>
+        </div>
+      </section>
+
+      <section class="settings-section">
+        <h3>Google Sheets 云同步</h3>
+        <p>通过免费的 Google Apps Script 连接表格。首次使用需要做一次配置。</p>
+        <div class="field">
+          <label for="syncUrl">Apps Script 网页应用地址</label>
+          <input id="syncUrl" class="input" type="url" placeholder="https://script.google.com/macros/s/.../exec">
+        </div>
+        <div class="auto-sync-card">
+          <label class="toggle-line" for="autoSyncEnabled">
+            <input id="autoSyncEnabled" type="checkbox">
+            开启自动定时同步
+          </label>
+          <div class="sync-grid">
+            <div class="field">
+              <label for="autoSyncMode">同步方向</label>
+              <select id="autoSyncMode" class="select">
+                <option value="push">定时推送本机数据到云端</option>
+                <option value="pull">定时从云端拉取到本机</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="autoSyncInterval">间隔分钟</label>
+              <input id="autoSyncInterval" class="input" type="number" min="1" max="1440" step="1" value="15">
+            </div>
+          </div>
+          <p id="autoSyncStatus" class="field-help"></p>
+        </div>
+        <div class="button-row">
+          <button id="pullButton" class="btn" type="button">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0 4-4m-4 4-4-4"/><path d="M5 21h14"/></svg>
+            从云端拉取
+          </button>
+          <button id="pushButton" class="btn primary" type="button">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 15V3m0 0 4 4m-4-4L8 7"/><path d="M5 21h14"/></svg>
+            推送到云端
+          </button>
+        </div>
+        <p id="lastSync" class="field-help"></p>
+        <details style="margin-top:14px">
+          <summary>首次配置教程与 Apps Script 代码</summary>
+          <div class="setup-guide">
+            <ol>
+              <li>新建一个 Google Sheet，打开「扩展程序 → Apps Script」。</li>
+              <li>删除编辑器原有内容，粘贴下面的代码并保存。</li>
+              <li>点击「部署 → 新部署 → 网页应用」，执行身份选择自己，访问权限选择“任何人”。</li>
+              <li>复制部署地址，粘贴到上方输入框。以后修改代码时要重新部署新版本。</li>
+            </ol>
+            <button id="copyAppsScriptButton" class="btn" type="button">复制 Apps Script 代码</button>
+            <pre id="appsScriptCode" class="code-box"></pre>
+          </div>
+        </details>
+      </section>
+
+      <section class="settings-section">
+        <h3>数据说明</h3>
+        <p>日常修改会自动保存在当前浏览器。清理浏览器数据前，请先导出备份或推送到云端。</p>
+      </section>
+    </div>
+  </aside>
+
+  <div id="toastRegion" class="toast-region" aria-live="polite"></div>
+  <div id="imageLightbox" class="preview" role="button" tabindex="0" aria-label="关闭图片预览"><img alt="大图预览"></div>
+
+  <script>
+    (() => {
+      "use strict";
+
+      const STORAGE_KEY = "user-flow-sop-v2";
+      const SETTINGS_KEY = "user-flow-sop-settings-v2";
+      const MAX_IMAGE_SIZE = 3 * 1024 * 1024;
+
+      const icons = {
+        all: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>',
+        stage: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h12l3 5-3 5H6l-3-5Z"/><path d="M6 13v8"/></svg>',
+        copy: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M15 9V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h3"/></svg>',
+        image: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>',
+        edit: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L8 18l-4 1 1-4Z"/></svg>',
+        check: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m20 6-11 11-5-5"/></svg>',
+        alert: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8v4m0 4h.01"/></svg>'
+      };
+
+      const demoData = {
+        version: 1,
+        updatedAt: new Date().toISOString(),
+        meta: {
+          goal: "将小红书精准线索，通过标准服务流程转化为支付 2 万元客单价的客户。",
+          profile: "月收入 5 万以上、有海外背景的“大厂人”或创业者。"
+        },
+        stages: [
+          { id: "stage-xhs", name: "小红书线索", description: "内容引流、私信与评论互动，识别精准线索", position: 0 },
+          { id: "stage-wechat", name: "微信添加与预约", description: "挑选精准客户，推动填表并尽快预约电话", position: 1 },
+          { id: "stage-call", name: "电话咨询", description: "挖掘真实需求，完成价值呈现与匹配判断", position: 2 },
+          { id: "stage-deposit", name: "支付审核金", description: "确认意向，推动客户支付审核金", position: 3 },
+          { id: "stage-review", name: "导师审核", description: "提交客户资料，跟进导师审核结果", position: 4 },
+          { id: "stage-balance", name: "尾款成交", description: "审核通过后推动支付尾款，完成成交", position: 5 },
+          { id: "stage-delivery", name: "签约与交付", description: "签合同、完成调研、入群并启动正式交付", position: 6 }
+        ],
+        scripts: [
+          {
+            id: "script-welcome", stageId: "stage-wechat", title: "添加好友后：拉群第一句话",
+            question: "客户添加微信并进入服务群后，发送首次欢迎与对话须知。",
+            reply: "你好，我是你的专属心力诊断对话助手[愉快]预约前请详细阅读我们的对话须知~\n阅读完毕后长按须知，扫码获取我们的预约表单",
+            tags: ["加微信", "拉群", "首次触达", "需添加须知图片"], image: "", updatedAt: new Date().toISOString(), position: 0
+          },
+          {
+            id: "script-form", stageId: "stage-wechat", title: "添加好友后：推动填写预约表",
+            question: "发送对话须知后，继续发送预约表二维码，并推动客户尽快填写。",
+            reply: "咱们这边填写完表单可以跟我说一下，然后我这边给咱们快速地预约~因为近期对话比较满，咱们越早填写就可以越早对话上[愉快]",
+            tags: ["预约表", "尽快预约", "需添加二维码图片"], image: "", updatedAt: new Date().toISOString(), position: 1
+          },
+          {
+            id: "script-priority", stageId: "stage-wechat", title: "判断优先客户",
+            question: "收到微信线索后，判断是否需要优先跟进和优先安排咨询。",
+            reply: "优先客户人群：\n1. 符合精准用户画像：月收入 5 万以上、有海外背景的“大厂人”或创业者\n2. 需求紧迫\n3. 填表单快\n4. 会主动催促进度",
+            tags: ["客户筛选", "精准画像", "优先级"], image: "", updatedAt: new Date().toISOString(), position: 2
+          },
+          {
+            id: "script-non-priority", stageId: "stage-wechat", title: "非优先客户：说明排期",
+            question: "客户暂不符合优先标准，或当前排期较满，需要管理客户预期。",
+            reply: "当前对话排期，你的前面还有 21 位用户~我们约的时间 xxx 是 OK 的吗？\n\n如果比较着急的话，也可以找一下其他的教练。",
+            tags: ["非优先客户", "排期", "预期管理"], image: "", updatedAt: new Date().toISOString(), position: 3
+          },
+          {
+            id: "script-reminder", stageId: "stage-wechat", title: "咨询开始前 30 分钟提醒",
+            question: "距离预约咨询还有 30 分钟，需要确认客户能否按时参加。",
+            reply: "你好呀，咱们本次对话将会在 30 分钟后开始，请问可以按时来访吗？\n\n[请在此引用会议链接]",
+            tags: ["咨询提醒", "会议链接", "到访确认"], image: "", updatedAt: new Date().toISOString(), position: 4
+          },
+          {
+            id: "script-followup", stageId: "stage-wechat", title: "第二天仍未填表：主动跟进",
+            question: "添加微信后的第二天，客户仍未填写预约表。",
+            reply: "亲爱的，咱们这边表单填完了吗？在填写表单的过程当中，也可以梳理一下你的问题，尽量详细地梳理。\n\n填完之后，我们快速地预约上对话，也有利于咱们更好地清晰目前的状态和问题。\n\n如果填好和我说一下，我来给你预约时间[玫瑰]",
+            tags: ["未填表", "次日跟进", "预约推动"], image: "", updatedAt: new Date().toISOString(), position: 5
+          },
+          {
+            id: "script-mental-health", stageId: "stage-wechat", title: "有抑郁或焦虑历史：状态确认",
+            question: "客户在表单中填写了抑郁或焦虑史，需要先确认当前是否处于治疗期。",
+            reply: "但是亲爱的，我看到表单里有填到抑郁/焦虑史，所以想先问一下你现在的状态：\n\n想了解一下，你目前的状态是在治疗期吗？\n\n如果最近状态不太好的话，我们不太建议现在做当下的对话，可能你更适合优先找专业的心理咨询师~\n\n我们的对话更偏潜能激发，在身心没有被消耗严重的情况下进行会更合适~",
+            tags: ["风险筛查", "抑郁", "焦虑", "转介建议"], image: "", updatedAt: new Date().toISOString(), position: 6
+          },
+          {
+            id: "script-price", stageId: "stage-wechat", title: "客户询问价格",
+            question: "客户在完成深度沟通前，直接询问价格或方案费用。",
+            reply: "是这样的，亲爱的。\n\n因为每个人的背景和目标都不一样，那我们要先去深度地拆解一下问题，清楚当下的具体情况和卡点，才能够给到具体建议，并匹配适合你的方案。\n\n我们也需要深度沟通，才能给到适合的建议。所以还要看我们彼此的情况是否匹配，我们能不能对你有所帮助。\n\n如果最终梳理下来确实对你有所帮助，那我们再进一步了解价格的问题哦[爱心]\n\n在后续的对话当中，也会详细地给咱们解释一下流程~",
+            tags: ["价格异议", "价值前置", "匹配判断", "需添加流程图片"], image: "", updatedAt: new Date().toISOString(), position: 7
+          }
+        ]
+      };
+
+      const APPS_SCRIPT = `const META_SHEET = '目标设置';
+const STAGE_SHEET = '节点';
+const SCRIPT_SHEET = 'SOP话术';
+
+function doGet() {
+  try {
+    const data = readData();
+    return output({ ok: true, data: data });
+  } catch (error) {
+    return output({ ok: false, error: error.message });
+  }
+}
+
+function doPost(e) {
+  try {
+    const body = JSON.parse(e.postData.contents);
+    if (!body || !body.data) throw new Error('缺少 data');
+    writeData(body.data);
+    return output({ ok: true, updatedAt: new Date().toISOString() });
+  } catch (error) {
+    return output({ ok: false, error: error.message });
+  }
+}
+
+function output(value) {
+  return ContentService
+    .createTextOutput(JSON.stringify(value))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+function readData() {
+  const book = SpreadsheetApp.getActiveSpreadsheet();
+  const metaSheet = book.getSheetByName(META_SHEET);
+  const stageSheet = book.getSheetByName(STAGE_SHEET);
+  const scriptSheet = book.getSheetByName(SCRIPT_SHEET);
+  const metaRows = metaSheet ? rows(metaSheet) : [];
+  const metaMap = {};
+  metaRows.forEach(r => metaMap[r[0]] = r[1]);
+  const meta = {
+    goal: metaMap.goal || '',
+    profile: metaMap.profile || ''
+  };
+  const stages = stageSheet ? rows(stageSheet).map(r => ({
+    id: r[0], name: r[1], description: r[2], position: Number(r[3]) || 0
+  })) : [];
+  const scripts = scriptSheet ? rows(scriptSheet).map(r => ({
+    id: r[0], stageId: r[1], title: r[2], question: r[3], reply: r[4],
+    tags: r[5] ? String(r[5]).split('|').filter(Boolean) : [],
+    image: readImage(r[6]), updatedAt: r[7] || '', position: Number(r[8]) || 0
+  })) : [];
+  return { version: 1, updatedAt: new Date().toISOString(), meta, stages, scripts };
+}
+
+function rows(sheet) {
+  const lastRow = sheet.getLastRow();
+  if (lastRow < 2) return [];
+  return sheet.getRange(2, 1, lastRow - 1, sheet.getLastColumn()).getValues();
+}
+
+function writeData(data) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const book = SpreadsheetApp.getActiveSpreadsheet();
+    const imageFolder = getImageFolder();
+    const oldFiles = imageFolder.getFiles();
+    while (oldFiles.hasNext()) oldFiles.next().setTrashed(true);
+    let metaSheet = book.getSheetByName(META_SHEET) || book.insertSheet(META_SHEET);
+    let stageSheet = book.getSheetByName(STAGE_SHEET) || book.insertSheet(STAGE_SHEET);
+    let scriptSheet = book.getSheetByName(SCRIPT_SHEET) || book.insertSheet(SCRIPT_SHEET);
+    metaSheet.clearContents();
+    stageSheet.clearContents();
+    scriptSheet.clearContents();
+    const metaValues = [
+      ['字段', '内容'],
+      ['goal', (data.meta && data.meta.goal) || ''],
+      ['profile', (data.meta && data.meta.profile) || '']
+    ];
+    const stageValues = [['id', '名称', '说明', '排序']].concat(
+      (data.stages || []).map(s => [s.id, s.name, s.description || '', s.position || 0])
+    );
+    const scriptValues = [['id', '节点id', '名称', '触发场景', '执行话术', '标签', '图片文件ID', '更新时间', '排序']].concat(
+      (data.scripts || []).map(s => [
+        s.id, s.stageId, s.title, s.question, s.reply,
+        (s.tags || []).join('|'), storeImage(imageFolder, s), s.updatedAt || '', s.position || 0
+      ])
+    );
+    metaSheet.getRange(1, 1, metaValues.length, metaValues[0].length).setValues(metaValues);
+    stageSheet.getRange(1, 1, stageValues.length, stageValues[0].length).setValues(stageValues);
+    scriptSheet.getRange(1, 1, scriptValues.length, scriptValues[0].length).setValues(scriptValues);
+    metaSheet.setFrozenRows(1);
+    stageSheet.setFrozenRows(1);
+    scriptSheet.setFrozenRows(1);
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function getImageFolder() {
+  const props = PropertiesService.getScriptProperties();
+  const savedId = props.getProperty('IMAGE_FOLDER_ID');
+  if (savedId) {
+    try { return DriveApp.getFolderById(savedId); } catch (e) {}
+  }
+  const folder = DriveApp.createFolder('用户管理流程追踪工具图片');
+  props.setProperty('IMAGE_FOLDER_ID', folder.getId());
+  return folder;
+}
+
+function storeImage(folder, script) {
+  if (!script.image || !String(script.image).startsWith('data:')) return '';
+  const parts = String(script.image).match(/^data:([^;]+);base64,(.+)$/);
+  if (!parts) return '';
+  const extension = parts[1].split('/')[1] || 'png';
+  const blob = Utilities.newBlob(
+    Utilities.base64Decode(parts[2]),
+    parts[1],
+    script.id + '.' + extension
+  );
+  return folder.createFile(blob).getId();
+}
+
+function readImage(fileId) {
+  if (!fileId) return '';
+  try {
+    const blob = DriveApp.getFileById(String(fileId)).getBlob();
+    return 'data:' + blob.getContentType() + ';base64,' + Utilities.base64Encode(blob.getBytes());
+  } catch (e) {
+    return '';
+  }
+}`;
+
+      const $ = selector => document.querySelector(selector);
+      const $$ = selector => [...document.querySelectorAll(selector)];
+      const clone = value => JSON.parse(JSON.stringify(value));
+      const uid = prefix => `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
+      const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, char => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;"
+      })[char]);
+      const clampNumber = (value, min, max, fallback) => {
+        const number = Number(value);
+        if (!Number.isFinite(number)) return fallback;
+        return Math.min(max, Math.max(min, Math.round(number)));
+      };
+
+      let data = loadData();
+      let settings = loadSettings();
+      let activeStage = "all";
+      let searchTerm = "";
+      let pendingImage = "";
+      let openDrawer = null;
+      let autoSyncTimer = null;
+      let syncBusy = false;
+
+      function loadData() {
+        try {
+          const saved = localStorage.getItem(STORAGE_KEY);
+          if (!saved) return clone(demoData);
+          const parsed = JSON.parse(saved);
+          if (!validData(parsed)) throw new Error("invalid");
+          return normalizeData(parsed);
+        } catch {
+          return clone(demoData);
+        }
+      }
+
+      function loadSettings() {
+        const defaults = {
+          syncUrl: "",
+          lastSync: "",
+          lastAutoSync: "",
+          autoSyncEnabled: false,
+          autoSyncMode: "push",
+          autoSyncInterval: 15
+        };
+        try {
+          return { ...defaults, ...JSON.parse(localStorage.getItem(SETTINGS_KEY) || "{}") };
+        } catch {
+          return defaults;
+        }
+      }
+
+      function validData(value) {
+        return value && Array.isArray(value.stages) && Array.isArray(value.scripts) &&
+          value.stages.every(s => typeof s.id === "string" && typeof s.name === "string") &&
+          value.scripts.every(s => typeof s.id === "string" && typeof s.stageId === "string" &&
+            typeof s.question === "string" && typeof s.reply === "string");
+      }
+
+      function normalizeData(value) {
+        return {
+          ...value,
+          meta: {
+            goal: value.meta?.goal || demoData.meta.goal,
+            profile: value.meta?.profile || demoData.meta.profile
+          }
+        };
+      }
+
+      function saveData(message = "已保存到本机") {
+        data.updatedAt = new Date().toISOString();
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+          $("#saveStatus").textContent = message;
+        } catch {
+          toast("保存空间不足", "图片较大，请先导出备份并压缩或移除部分图片。", "error");
+        }
+      }
+
+      function saveSettings() {
+        settings.syncUrl = $("#syncUrl").value.trim();
+        settings.autoSyncEnabled = $("#autoSyncEnabled").checked;
+        settings.autoSyncMode = $("#autoSyncMode").value === "pull" ? "pull" : "push";
+        settings.autoSyncInterval = clampNumber($("#autoSyncInterval").value, 1, 1440, 15);
+        localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+        renderSyncStatus();
+        scheduleAutoSync();
+      }
+
+      function stageById(id) {
+        return data.stages.find(stage => stage.id === id);
+      }
+
+      function filteredScripts() {
+        const term = searchTerm.trim().toLowerCase();
+        return data.scripts
+          .filter(script => activeStage === "all" || script.stageId === activeStage)
+          .filter(script => {
+            if (!term) return true;
+            return [script.title, script.question, script.reply, ...(script.tags || [])]
+              .join(" ").toLowerCase().includes(term);
+          })
+          .sort((a, b) => (a.position || 0) - (b.position || 0));
+      }
+
+      function render() {
+        renderNodes();
+        renderHeader();
+        renderStrategy();
+        renderCards();
+        renderStageOptions();
+      }
+
+      function renderStrategy() {
+        $("#strategyGoal").textContent = data.meta?.goal || "暂未设置核心目标";
+        $("#strategyProfile").textContent = data.meta?.profile || "暂未设置目标用户画像";
+      }
+
+      function renderNodes() {
+        const allCount = data.scripts.length;
+        const allNode = `
+          <button class="node ${activeStage === "all" ? "active" : ""}" type="button" data-stage="all">
+            <span class="node-icon">${icons.all}</span>
+            <span class="node-name">全部 SOP</span>
+            <span class="count">${allCount}</span>
+          </button>`;
+        const stageNodes = [...data.stages]
+          .sort((a, b) => (a.position || 0) - (b.position || 0))
+          .map(stage => {
+            const count = data.scripts.filter(script => script.stageId === stage.id).length;
+            return `
+              <div class="node-entry">
+                <button class="node ${activeStage === stage.id ? "active" : ""}" type="button" data-stage="${escapeHtml(stage.id)}">
+                  <span class="node-icon">${icons.stage}</span>
+                  <span class="node-name">${escapeHtml(stage.name)}</span>
+                  <span class="count">${count}</span>
+                </button>
+                <button class="icon-btn node-edit admin-only" type="button" data-edit-stage="${escapeHtml(stage.id)}" title="编辑或删除${escapeHtml(stage.name)}" aria-label="编辑或删除${escapeHtml(stage.name)}">
+                  ${icons.edit}
+                </button>
+              </div>`;
+          }).join("");
+        $("#nodeList").innerHTML = allNode + stageNodes;
+      }
+
+      function renderHeader() {
+        const stage = activeStage === "all" ? null : stageById(activeStage);
+        const count = filteredScripts().length;
+        $("#editStageButton").classList.toggle("is-hidden", !stage);
+        $("#pageTitle").textContent = stage ? stage.name : "全部 SOP";
+        $("#pageSubtitle").textContent = searchTerm
+          ? `找到 ${count} 条匹配 SOP`
+          : `${stage?.description || "按客户当前所处节点，快速找到正确动作与执行话术"} · ${count} 条`;
+      }
+
+      function renderCards() {
+        const scripts = filteredScripts();
+        if (!scripts.length) {
+          const isSearch = Boolean(searchTerm);
+          $("#cards").innerHTML = `
+            <div class="empty">
+              <div>
+                <div class="empty-icon">${isSearch ? icons.all : icons.copy}</div>
+                <h2>${isSearch ? "没有找到匹配内容" : "这个节点还没有 SOP"}</h2>
+                <p>${isSearch ? "试试更短的关键词，或切换到全部 SOP。" : "进入管理模式，添加第一条可复制的 SOP。"}</p>
+                ${!isSearch ? '<button class="btn primary admin-only empty-add" type="button">新增 SOP</button>' : ""}
+              </div>
+            </div>`;
+          return;
+        }
+
+        $("#cards").innerHTML = scripts.map(script => {
+          const stage = stageById(script.stageId);
+          const tags = (script.tags || []).map(tag => `<span class="tag">${escapeHtml(tag)}</span>`).join("");
+          const image = script.image ? `
+            <div class="image-wrap">
+              <img src="${script.image}" alt="${escapeHtml(script.title)}配图" data-preview-image="${escapeHtml(script.id)}">
+            </div>` : "";
+          return `
+            <article class="script-card" data-script="${escapeHtml(script.id)}">
+              <div class="card-top">
+                <h2 class="script-title">${escapeHtml(script.title)}</h2>
+                <span class="stage-chip">${escapeHtml(stage?.name || "未分类")}</span>
+              </div>
+              <div class="question-box">
+                <span class="question-label">触发场景</span>
+                <p class="question">${escapeHtml(script.question)}</p>
+              </div>
+              <div class="answer-layout ${script.image ? "has-image" : ""}">
+                <div class="answer">
+                  <div class="answer-label">执行话术</div>
+                  <p class="answer-text">${escapeHtml(script.reply)}</p>
+                </div>
+                ${image}
+              </div>
+              <div class="card-bottom">
+                <div class="tags">${tags}</div>
+                <button class="btn admin-only edit-script" type="button" data-id="${escapeHtml(script.id)}">${icons.edit} 编辑</button>
+                ${script.image ? `<button class="btn copy-image" type="button" data-id="${escapeHtml(script.id)}">${icons.image} 复制图片</button>` : ""}
+                <button class="btn primary copy-btn" type="button" data-id="${escapeHtml(script.id)}">${icons.copy} 复制话术</button>
+              </div>
+            </article>`;
+        }).join("");
+      }
+
+      function renderStageOptions() {
+        $("#scriptStage").innerHTML = data.stages
+          .sort((a, b) => (a.position || 0) - (b.position || 0))
+          .map(stage => `<option value="${escapeHtml(stage.id)}">${escapeHtml(stage.name)}</option>`)
+          .join("");
+      }
+
+      function openPanel(drawer) {
+        closePanel(false);
+        openDrawer = drawer;
+        $("#scrim").classList.add("open");
+        drawer.classList.add("open");
+        drawer.setAttribute("aria-hidden", "false");
+        setTimeout(() => drawer.querySelector("input:not([type=hidden]), textarea, select, button")?.focus(), 180);
+      }
+
+      function closePanel(clear = true) {
+        $$(".drawer.open").forEach(drawer => {
+          drawer.classList.remove("open");
+          drawer.setAttribute("aria-hidden", "true");
+        });
+        $("#scrim").classList.remove("open");
+        openDrawer = null;
+        if (clear) pendingImage = "";
+      }
+
+      function openScriptEditor(id = "") {
+        if (!data.stages.length) {
+          toast("请先新增节点", "SOP 需要归属到一个服务节点。", "error");
+          openStageEditor();
+          return;
+        }
+        const script = data.scripts.find(item => item.id === id);
+        $("#editDrawerTitle").textContent = script ? "编辑 SOP" : "新增 SOP";
+        $("#scriptId").value = script?.id || "";
+        $("#scriptTitle").value = script?.title || "";
+        $("#scriptQuestion").value = script?.question || "";
+        $("#scriptReply").value = script?.reply || "";
+        $("#scriptTags").value = (script?.tags || []).join(", ");
+        renderStageOptions();
+        $("#scriptStage").value = script?.stageId || (activeStage !== "all" ? activeStage : data.stages[0].id);
+        pendingImage = script?.image || "";
+        updateImagePreview();
+        $("#scriptDangerZone").hidden = !script;
+        openPanel($("#editDrawer"));
+      }
+
+      function openStageEditor(id = "") {
+        const stage = data.stages.find(item => item.id === id);
+        $("#stageDrawerTitle").textContent = stage ? "编辑节点" : "新增节点";
+        $("#stageId").value = stage?.id || "";
+        $("#stageName").value = stage?.name || "";
+        $("#stageDescription").value = stage?.description || "";
+        $("#stageDangerZone").hidden = !stage;
+        openPanel($("#stageDrawer"));
+      }
+
+      function openStrategyEditor() {
+        $("#goalInput").value = data.meta?.goal || "";
+        $("#profileInput").value = data.meta?.profile || "";
+        openPanel($("#strategyDrawer"));
+      }
+
+      function saveScript() {
+        const title = $("#scriptTitle").value.trim();
+        const stageId = $("#scriptStage").value;
+        const question = $("#scriptQuestion").value.trim();
+        const reply = $("#scriptReply").value.trim();
+        if (!title || !stageId || !question || !reply) {
+          toast("信息还没填完整", "请填写 SOP 名称、所属节点、触发场景和执行话术。", "error");
+          return;
+        }
+        const id = $("#scriptId").value;
+        const existing = data.scripts.find(item => item.id === id);
+        const value = {
+          id: id || uid("script"),
+          stageId,
+          title,
+          question,
+          reply,
+          tags: $("#scriptTags").value.split(/[,，]/).map(tag => tag.trim()).filter(Boolean),
+          image: pendingImage,
+          updatedAt: new Date().toISOString(),
+          position: existing?.position ?? data.scripts.length
+        };
+        if (existing) Object.assign(existing, value);
+        else data.scripts.push(value);
+        saveData();
+        closePanel();
+        activeStage = stageId;
+        render();
+        toast(existing ? "SOP 已更新" : "SOP 已添加", "内容已经保存在本机。");
+      }
+
+      function saveStage() {
+        const name = $("#stageName").value.trim();
+        if (!name) {
+          toast("请输入节点名称", "例如：物流配送、售后服务。", "error");
+          return;
+        }
+        const id = $("#stageId").value;
+        const existing = data.stages.find(item => item.id === id);
+        const value = {
+          id: id || uid("stage"),
+          name,
+          description: $("#stageDescription").value.trim(),
+          position: existing?.position ?? data.stages.length
+        };
+        if (existing) Object.assign(existing, value);
+        else data.stages.push(value);
+        activeStage = value.id;
+        saveData();
+        closePanel();
+        render();
+        toast(existing ? "节点已更新" : "节点已添加", "现在可以在这个节点下添加 SOP。");
+      }
+
+      function saveStrategy() {
+        const goal = $("#goalInput").value.trim();
+        const profile = $("#profileInput").value.trim();
+        if (!goal || !profile) {
+          toast("信息还没填完整", "请填写核心目标和目标用户画像。", "error");
+          return;
+        }
+        data.meta = { goal, profile };
+        saveData();
+        closePanel();
+        renderStrategy();
+        toast("目标信息已更新", "内容已经保存在本机。");
+      }
+
+      function deleteScript() {
+        const id = $("#scriptId").value;
+        const script = data.scripts.find(item => item.id === id);
+        if (!script || !confirm(`确定删除“${script.title}”吗？`)) return;
+        data.scripts = data.scripts.filter(item => item.id !== id);
+        saveData();
+        closePanel();
+        render();
+        toast("SOP 已删除", "如果误删，可以从之前导出的备份恢复。");
+      }
+
+      function deleteStage() {
+        const id = $("#stageId").value;
+        const stage = data.stages.find(item => item.id === id);
+        if (!stage) return;
+        const count = data.scripts.filter(script => script.stageId === id).length;
+        const detail = count ? `，并同时删除其中的 ${count} 条 SOP` : "";
+        if (!confirm(`确定删除节点“${stage.name}”${detail}吗？此操作无法撤销。`)) return;
+        data.stages = data.stages.filter(item => item.id !== id);
+        data.scripts = data.scripts.filter(script => script.stageId !== id);
+        activeStage = "all";
+        saveData();
+        closePanel();
+        render();
+        toast("节点已删除", count ? `节点及其中 ${count} 条 SOP 已删除。` : "节点已从流程中移除。");
+      }
+
+      async function copyText(text, button) {
+        try {
+          let copied = false;
+          if (navigator.clipboard?.writeText) {
+            try {
+              await navigator.clipboard.writeText(text);
+              copied = true;
+            } catch {}
+          }
+          if (!copied) {
+            const area = document.createElement("textarea");
+            area.value = text;
+            area.style.position = "fixed";
+            area.style.opacity = "0";
+            document.body.appendChild(area);
+            area.select();
+            copied = document.execCommand("copy");
+            area.remove();
+            if (!copied) throw new Error("copy failed");
+          }
+          if (button) {
+            const original = button.innerHTML;
+            button.classList.add("copied");
+            button.innerHTML = `${icons.check} 已复制`;
+            setTimeout(() => {
+              button.classList.remove("copied");
+              button.innerHTML = original;
+            }, 1400);
+          }
+          return true;
+        } catch {
+          toast("复制失败", "浏览器没有授予剪贴板权限，请手动选择内容复制。", "error");
+          return false;
+        }
+      }
+
+      async function copyImage(script, button) {
+        try {
+          if (!navigator.clipboard?.write || typeof ClipboardItem === "undefined") throw new Error("unsupported");
+          const image = new Image();
+          image.src = script.image;
+          await image.decode();
+          const canvas = document.createElement("canvas");
+          canvas.width = image.naturalWidth;
+          canvas.height = image.naturalHeight;
+          canvas.getContext("2d").drawImage(image, 0, 0);
+          const blob = await new Promise(resolve => canvas.toBlob(resolve, "image/png"));
+          await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
+          const original = button.innerHTML;
+          button.classList.add("copied");
+          button.innerHTML = `${icons.check} 图片已复制`;
+          setTimeout(() => {
+            button.classList.remove("copied");
+            button.innerHTML = original;
+          }, 1400);
+        } catch {
+          downloadDataUrl(script.image, `${safeFilename(script.title)}-配图.png`);
+          toast("浏览器未允许直接复制图片", "已改为下载图片。使用 HTTPS 或 localhost 打开时，通常可直接复制。", "error");
+        }
+      }
+
+      async function processImage(file) {
+        if (!file || !file.type.startsWith("image/")) {
+          toast("请选择图片文件", "支持 PNG、JPG、WebP 和 GIF。", "error");
+          return;
+        }
+        if (file.size > MAX_IMAGE_SIZE) {
+          toast("图片太大", "请选择 3MB 以内的图片。", "error");
+          return;
+        }
+        const source = await fileToDataUrl(file);
+        try {
+          const image = new Image();
+          image.src = source;
+          await image.decode();
+          const scale = Math.min(1, 1600 / Math.max(image.naturalWidth, image.naturalHeight));
+          const canvas = document.createElement("canvas");
+          canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+          canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+          canvas.getContext("2d").drawImage(image, 0, 0, canvas.width, canvas.height);
+          pendingImage = canvas.toDataURL("image/jpeg", .86);
+        } catch {
+          pendingImage = source;
+        }
+        updateImagePreview();
+      }
+
+      function fileToDataUrl(file) {
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(reader.result);
+          reader.onerror = reject;
+          reader.readAsDataURL(file);
+        });
+      }
+
+      function updateImagePreview() {
+        $("#imagePreview").hidden = !pendingImage;
+        $("#imagePlaceholder").hidden = Boolean(pendingImage);
+        $("#removeImageButton").hidden = !pendingImage;
+        if (pendingImage) $("#imagePreview").src = pendingImage;
+        else $("#imagePreview").removeAttribute("src");
+        $("#imageInput").value = "";
+      }
+
+      function exportData() {
+        const payload = JSON.stringify({ ...data, exportedAt: new Date().toISOString() }, null, 2);
+        downloadBlob(new Blob([payload], { type: "application/json;charset=utf-8" }),
+          `用户管理流程备份-${dateStamp()}.json`);
+        toast("数据已导出", "节点、SOP 和图片都已包含在备份文件中。");
+      }
+
+      async function importData(file) {
+        if (!file) return;
+        try {
+          const parsed = JSON.parse(await file.text());
+          if (!validData(parsed)) throw new Error("格式不正确");
+          if (!confirm(`将导入 ${parsed.stages.length} 个节点和 ${parsed.scripts.length} 条 SOP，并替换当前数据。继续吗？`)) return;
+          data = normalizeData(parsed);
+          activeStage = "all";
+          searchTerm = "";
+          $("#searchInput").value = "";
+          saveData();
+          closePanel();
+          render();
+          toast("导入完成", `已载入 ${data.scripts.length} 条 SOP。`);
+        } catch (error) {
+          toast("导入失败", `无法识别这个文件：${error.message}`, "error");
+        } finally {
+          $("#importInput").value = "";
+        }
+      }
+
+      async function pullCloud(options = {}) {
+        const { confirmBeforeReplace = true, automatic = false } = options;
+        saveSettings();
+        if (!settings.syncUrl) {
+          toast("请先填写同步地址", "在 Google Apps Script 部署网页应用后，把地址粘贴到这里。", "error");
+          return;
+        }
+        setSyncBusy(true);
+        try {
+          const response = await fetch(`${settings.syncUrl}${settings.syncUrl.includes("?") ? "&" : "?"}t=${Date.now()}`);
+          if (!response.ok) throw new Error(`HTTP ${response.status}`);
+          const result = await response.json();
+          if (!result.ok || !validData(result.data)) throw new Error(result.error || "云端数据格式不正确");
+          if (confirmBeforeReplace && !confirm(`云端有 ${result.data.scripts.length} 条 SOP，将替换当前本地数据。继续吗？`)) return;
+          data = normalizeData(result.data);
+          activeStage = "all";
+          saveData("已从云端同步");
+          settings.lastSync = new Date().toISOString();
+          if (automatic) settings.lastAutoSync = settings.lastSync;
+          saveSettings();
+          render();
+          toast(automatic ? "自动同步完成" : "云端数据已拉取", `当前共有 ${data.scripts.length} 条 SOP。`);
+        } catch (error) {
+          toast(automatic ? "自动拉取失败" : "拉取失败", `${error.message}。请检查部署权限和网页应用地址。`, "error");
+        } finally {
+          setSyncBusy(false);
+        }
+      }
+
+      async function pushCloud(options = {}) {
+        const { confirmBeforeReplace = true, automatic = false } = options;
+        saveSettings();
+        if (!settings.syncUrl) {
+          toast("请先填写同步地址", "完成下方首次配置后再推送。", "error");
+          return;
+        }
+        if (confirmBeforeReplace && !confirm(`确定用本机的 ${data.scripts.length} 条 SOP 覆盖云端数据吗？`)) return;
+        setSyncBusy(true);
+        try {
+          const response = await fetch(settings.syncUrl, {
+            method: "POST",
+            headers: { "Content-Type": "text/plain;charset=utf-8" },
+            body: JSON.stringify({ data })
+          });
+          if (!response.ok) throw new Error(`HTTP ${response.status}`);
+          const result = await response.json();
+          if (!result.ok) throw new Error(result.error || "云端写入失败");
+          settings.lastSync = new Date().toISOString();
+          if (automatic) settings.lastAutoSync = settings.lastSync;
+          saveSettings();
+          $("#saveStatus").textContent = "已同步到云端";
+          toast(automatic ? "自动同步完成" : "推送成功", "Google Sheets 已更新。");
+        } catch (error) {
+          toast(automatic ? "自动推送失败" : "推送失败", `${error.message}。如果刚修改过脚本，请重新部署新版本。`, "error");
+        } finally {
+          setSyncBusy(false);
+        }
+      }
+
+      function setSyncBusy(busy) {
+        syncBusy = busy;
+        $("#pullButton").disabled = busy;
+        $("#pushButton").disabled = busy;
+        $("#autoSyncEnabled").disabled = busy;
+        $("#autoSyncMode").disabled = busy;
+        $("#autoSyncInterval").disabled = busy;
+        $("#pullButton").style.opacity = busy ? ".55" : "";
+        $("#pushButton").style.opacity = busy ? ".55" : "";
+      }
+
+      function renderSyncStatus() {
+        $("#syncUrl").value = settings.syncUrl || "";
+        $("#autoSyncEnabled").checked = Boolean(settings.autoSyncEnabled);
+        $("#autoSyncMode").value = settings.autoSyncMode === "pull" ? "pull" : "push";
+        $("#autoSyncInterval").value = settings.autoSyncInterval || 15;
+        $("#lastSync").textContent = settings.lastSync
+          ? `上次同步：${new Date(settings.lastSync).toLocaleString("zh-CN")}`
+          : "还没有进行过云同步。";
+        const direction = settings.autoSyncMode === "pull" ? "从云端覆盖本机" : "用本机覆盖云端";
+        const lastAuto = settings.lastAutoSync
+          ? `上次自动同步：${new Date(settings.lastAutoSync).toLocaleString("zh-CN")}`
+          : "还没有自动同步记录";
+        $("#autoSyncStatus").textContent = settings.autoSyncEnabled
+          ? `已开启，每 ${settings.autoSyncInterval || 15} 分钟${direction}。${lastAuto}。`
+          : "关闭后只会在点击按钮时手动同步。";
+      }
+
+      function scheduleAutoSync() {
+        if (autoSyncTimer) clearInterval(autoSyncTimer);
+        autoSyncTimer = null;
+        if (!settings.autoSyncEnabled || !settings.syncUrl) return;
+        const intervalMs = clampNumber(settings.autoSyncInterval, 1, 1440, 15) * 60 * 1000;
+        autoSyncTimer = setInterval(runAutoSync, intervalMs);
+      }
+
+      async function runAutoSync() {
+        if (syncBusy || !settings.autoSyncEnabled || !settings.syncUrl) return;
+        if (settings.autoSyncMode === "pull") {
+          await pullCloud({ confirmBeforeReplace: false, automatic: true });
+        } else {
+          await pushCloud({ confirmBeforeReplace: false, automatic: true });
+        }
+      }
+
+      function toast(title, message, type = "success") {
+        const item = document.createElement("div");
+        item.className = `toast ${type}`;
+        item.innerHTML = `${type === "error" ? icons.alert : icons.check}<div><strong>${escapeHtml(title)}</strong><span>${escapeHtml(message)}</span></div>`;
+        $("#toastRegion").appendChild(item);
+        setTimeout(() => item.remove(), 4200);
+      }
+
+      function downloadBlob(blob, name) {
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = name;
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }
+
+      function downloadDataUrl(url, name) {
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = name;
+        link.click();
+      }
+
+      function safeFilename(value) {
+        return value.replace(/[\\/:*?"<>|]/g, "-").slice(0, 50) || "用户管理流程";
+      }
+
+      function dateStamp() {
+        const date = new Date();
+        return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+      }
+
+      $("#nodeList").addEventListener("click", event => {
+        const editStage = event.target.closest("[data-edit-stage]");
+        if (editStage) {
+          openStageEditor(editStage.dataset.editStage);
+          return;
+        }
+        const node = event.target.closest(".node");
+        if (!node) return;
+        const next = node.dataset.stage;
+        if (document.body.classList.contains("admin") && next !== "all" && event.detail === 2) {
+          openStageEditor(next);
+          return;
+        }
+        activeStage = next;
+        render();
+      });
+
+      $("#cards").addEventListener("click", event => {
+        const copyButton = event.target.closest(".copy-btn");
+        const imageButton = event.target.closest(".copy-image");
+        const editButton = event.target.closest(".edit-script");
+        const previewImage = event.target.closest("[data-preview-image]");
+        if (copyButton) {
+          const script = data.scripts.find(item => item.id === copyButton.dataset.id);
+          if (script) copyText(script.reply, copyButton);
+        } else if (imageButton) {
+          const script = data.scripts.find(item => item.id === imageButton.dataset.id);
+          if (script) copyImage(script, imageButton);
+        } else if (editButton) {
+          openScriptEditor(editButton.dataset.id);
+        } else if (previewImage) {
+          $("#imageLightbox img").src = previewImage.src;
+          $("#imageLightbox").classList.add("open");
+          $("#imageLightbox").focus();
+        } else if (event.target.closest(".empty-add")) {
+          openScriptEditor();
+        }
+      });
+
+      $("#searchInput").addEventListener("input", event => {
+        searchTerm = event.target.value;
+        renderHeader();
+        renderCards();
+      });
+
+      $("#adminToggle").addEventListener("click", () => {
+        const enabled = document.body.classList.toggle("admin");
+        $("#adminToggle").classList.toggle("primary", enabled);
+        $("#adminToggle span").textContent = enabled ? "完成" : "管理";
+        renderCards();
+        toast(enabled ? "已进入管理模式" : "已退出管理模式",
+          enabled ? "现在可以新增、编辑或删除 SOP，也可以修改节点名称、核心目标和用户画像。" : "界面已恢复为日常跟进视图。");
+      });
+
+      $("#addScriptButton").addEventListener("click", () => openScriptEditor());
+      $("#addStageButton").addEventListener("click", () => openStageEditor());
+      $("#editStageButton").addEventListener("click", () => {
+        if (activeStage !== "all") openStageEditor(activeStage);
+      });
+      $("#editStrategyButton").addEventListener("click", openStrategyEditor);
+      $("#settingsButton").addEventListener("click", () => {
+        renderSyncStatus();
+        openPanel($("#settingsDrawer"));
+      });
+      $("#saveScriptButton").addEventListener("click", saveScript);
+      $("#saveStageButton").addEventListener("click", saveStage);
+      $("#saveStrategyButton").addEventListener("click", saveStrategy);
+      $("#deleteScriptButton").addEventListener("click", deleteScript);
+      $("#deleteStageButton").addEventListener("click", deleteStage);
+      $("#removeImageButton").addEventListener("click", () => {
+        pendingImage = "";
+        updateImagePreview();
+      });
+      $("#imageInput").addEventListener("change", event => processImage(event.target.files[0]));
+      $("#dropzone").addEventListener("dragover", event => event.preventDefault());
+      $("#dropzone").addEventListener("drop", event => {
+        event.preventDefault();
+        processImage(event.dataTransfer.files[0]);
+      });
+      $("#scrim").addEventListener("click", () => closePanel());
+      $$(".drawer-close").forEach(button => button.addEventListener("click", () => closePanel()));
+      $("#exportButton").addEventListener("click", exportData);
+      $("#importButton").addEventListener("click", () => $("#importInput").click());
+      $("#importInput").addEventListener("change", event => importData(event.target.files[0]));
+      $("#syncUrl").addEventListener("change", saveSettings);
+      $("#autoSyncEnabled").addEventListener("change", saveSettings);
+      $("#autoSyncMode").addEventListener("change", saveSettings);
+      $("#autoSyncInterval").addEventListener("change", saveSettings);
+      $("#pullButton").addEventListener("click", pullCloud);
+      $("#pushButton").addEventListener("click", pushCloud);
+      $("#copyAppsScriptButton").addEventListener("click", event => copyText(APPS_SCRIPT, event.currentTarget));
+
+      $("#imageLightbox").addEventListener("click", () => $("#imageLightbox").classList.remove("open"));
+      $("#imageLightbox").addEventListener("keydown", event => {
+        if (event.key === "Escape" || event.key === "Enter") $("#imageLightbox").classList.remove("open");
+      });
+
+      document.addEventListener("keydown", event => {
+        if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+          event.preventDefault();
+          $("#searchInput").focus();
+        }
+        if (event.key === "Escape") {
+          closePanel();
+          $("#imageLightbox").classList.remove("open");
+        }
+      });
+
+      $("#appsScriptCode").textContent = APPS_SCRIPT;
+      renderSyncStatus();
+      scheduleAutoSync();
+      render();
+      saveData();
+    })();
+  </script>
+</body>
+</html>
